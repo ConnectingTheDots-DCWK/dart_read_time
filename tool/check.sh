@@ -9,16 +9,16 @@ cd "$(dirname "$0")/.."
 
 if [ -n "${CI:-}" ]; then dart=(dart); else dart=(bash tool/hook.sh fvm dart); fi
 
-# Not one path through the dependency graph may reach package:flutter.
-# `tail -n +3` drops FVM's "Flutter SDK x.y.z" banner, which would otherwise
-# make the grep pass for the wrong reason; plain dart prints no banner.
+# Not one path through the dependency graph may reach package:flutter. Only
+# the `- package version` lines are searched: Flutter's Dart, under fvm and in
+# CI alike, prints a "Flutter SDK x.y.z" banner first, which would otherwise
+# make the check fail, or with `grep -v`, pass, for the wrong reason.
 no_flutter() {
-  local deps
-  deps="$("${dart[@]}" pub deps --style=list)"
-  [ -z "${CI:-}" ] && deps="$(tail -n +3 <<<"$deps")"
-  if grep -qi flutter <<<"$deps"; then
+  local hits
+  hits="$("${dart[@]}" pub deps --style=list | grep -iE '^[[:space:]]*- .*flutter' || true)"
+  if [ -n "$hits" ]; then
     echo "check: a dependency path reaches package:flutter:" >&2
-    grep -i flutter <<<"$deps" >&2
+    echo "$hits" >&2
     return 1
   fi
 }
