@@ -1,3 +1,15 @@
 # `lints`, not `flutter_lints`: there is no Flutter in this package and a
 # ruleset that assumes one would be the first dependency to sneak back in.
+# Run as `fvm dart analyze --fatal-infos lib test example` (tool/check.sh).
 include: package:lints/recommended.yaml
+
+analyzer:
+  language:
+    strict-casts: true
+    strict-raw-types: true
+    strict-inference: true
+
+linter:
+  rules:
+    unawaited_futures: true
+    public_member_api_docs: true

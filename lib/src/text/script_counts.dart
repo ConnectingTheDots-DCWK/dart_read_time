@@ -89,6 +89,7 @@ final class TextCounts {
   /// Nothing counted, which is what empty text and whitespace both come to.
   const TextCounts.empty() : words = 0, characters = const {};
 
+  /// [words] in the spaced runs and [characters] per continuous script.
   const TextCounts({required this.words, required this.characters});
 
   /// Words in the spaced runs — the Latin, Cyrillic, Arabic and Hangul of it.

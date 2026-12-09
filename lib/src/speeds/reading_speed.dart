@@ -53,6 +53,7 @@ enum SpeedEvidence {
 /// general.
 @immutable
 final class ReadingSpeed {
+  /// One language's rates, and the evidence they rest on.
   const ReadingSpeed({
     required this.slowWpm,
     required this.averageWpm,
