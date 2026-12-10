@@ -1,75 +1,71 @@
-# Hooks for dart_read_time.
+# Setup, once per clone:
+#   pre-commit install --hook-type pre-commit --hook-type pre-push --hook-type commit-msg
+# Pre-commit stays fast; the tests run at pre-push. `tool/check.sh` runs
+# everything, as CI does.
 #
-# Every Dart hook goes through `fvm`. The toolchain is pinned in .fvmrc and
-# `flutter`/`dart` are deliberately not on PATH, so a hook calling a bare
-# `dart` would either fail outright or — worse — quietly use a different SDK
-# than the one the package is pinned to.
-#
-# Every entry starts `env -u GIT_DIR -u GIT_INDEX_FILE`. A commit made from a
-# worktree hands its hook both, and every git a tool runs inherits them:
-# flutter works its own version out with git in its SDK directory, read this
-# repository instead, found no tags and said 0.0.0-unknown, and fvm took that
-# for a broken SDK — deleted it, then pointed the repository's origin at its
-# Flutter mirror and wrote Flutter's sixteen thousand files into the index
-# while reinstalling. That happened in fl_nodes_v2, whose hooks carried the
-# guard first; `pre-commit run` by hand sets neither, which is why it passed.
-# None of these hooks needs git.
-#
-#   pre-commit install          once, per clone
-#   pre-commit run --all-files  to sweep the whole tree
-#
-# `fvm dart`, never `fvm flutter`: this package has no Flutter in it, and a
-# hook that reached for the Flutter tooling would be the first thing to make
-# that stop being true.
-
-default_language_version:
-  python: python3
+# Dart hooks go through `bash tool/hook.sh`, which finds fvm however git was
+# started and clears the GIT_DIR/GIT_INDEX_FILE a worktree commit hands its
+# hooks (inherited, they make Flutter's own git calls read this repository).
+# `fvm dart`, never a bare `dart` or `fvm flutter`: the SDK is pinned in .fvmrc
+# and this package has no Flutter in it.
+default_stages: [pre-commit]
 
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
-    rev: v5.0.0
+    rev: v5.0.0   # keep current with `pre-commit autoupdate`
     hooks:
+      # Markdown is excluded: two trailing spaces are a hard break.
       - id: trailing-whitespace
+        exclude: \.md$
       - id: end-of-file-fixer
       - id: check-yaml
       - id: check-json
       - id: check-merge-conflict
       - id: check-case-conflict
       - id: mixed-line-ending
+        args: ['--fix=lf']
       - id: check-added-large-files
-        args: ['--maxkb=2048']
+        args: ['--maxkb=1024']   # more than this is a decision: LFS or a download step
+
+  - repo: https://github.com/ConnectingTheDots-DCWK/ctd_harness
+    rev: v0.1.2   # keep current with `pre-commit autoupdate`
+    hooks:
+      - id: ctd-commit-msg
+      - id: ctd-branch-name
+      - id: ctd-scan-secrets
+      - id: ctd-lint-claude-md
+      - id: ctd-check-changelog
+      - id: ctd-check-version
 
   - repo: local
     hooks:
-      # Checked, never applied. A hook that rewrites a file under you turns one
+      # Checked, never applied: a hook that rewrites a file under you turns one
       # failed commit into two.
       - id: dart-format
         name: dart format
-        entry: env -u GIT_DIR -u GIT_INDEX_FILE fvm dart format --output=none --set-exit-if-changed
+        entry: bash tool/hook.sh fvm dart format --output=none --set-exit-if-changed
         language: system
         types: [dart]
 
       - id: analyze
-        name: analyze
-        entry: env -u GIT_DIR -u GIT_INDEX_FILE fvm dart analyze
+        name: dart analyze
+        entry: bash tool/hook.sh fvm dart analyze --fatal-infos lib test example
         language: system
         types: [dart]
+        pass_filenames: false
+
+      # The one rule (CLAUDE.md), checked rather than trusted.
+      - id: no-flutter
+        name: no path to package:flutter
+        entry: bash tool/check.sh no-flutter
+        language: system
+        files: ^pubspec\.(yaml|lock)$
         pass_filenames: false
 
       - id: test
-        name: test
-        entry: env -u GIT_DIR -u GIT_INDEX_FILE fvm dart test
+        name: dart test
+        entry: bash tool/hook.sh fvm dart test
         language: system
         types: [dart]
         pass_filenames: false
-
-      # The one rule, checked rather than trusted. `tail -n +3` drops FVM's own
-      # "Flutter SDK 3.41.9" banner, which is printed before the dependency
-      # graph and would otherwise make this pass for the wrong reason — it says
-      # nothing about what this package depends on.
-      - id: no-flutter
-        name: no path to package:flutter
-        entry: env -u GIT_DIR -u GIT_INDEX_FILE bash -c '! (fvm dart pub deps --style=list | tail -n +3 | grep -qi flutter)'
-        language: system
-        types: [yaml]
-        pass_filenames: false
+        stages: [pre-push]

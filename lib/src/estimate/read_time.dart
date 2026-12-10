@@ -30,6 +30,7 @@ abstract final class ContentMultiplier {
 /// Who is reading, in what, and how densely it is written.
 @immutable
 final class ReadTimeOptions {
+  /// Options for an estimate; every field has a default, so `ReadTimeOptions()` is the adult average.
   const ReadTimeOptions({
     this.language,
     this.pace = ReadingPace.average,
@@ -83,6 +84,7 @@ final class ReadTimeOptions {
 /// actually found in the text.
 @immutable
 final class ReadTime {
+  /// An estimate; made by the estimate functions rather than by callers.
   const ReadTime({
     required this.duration,
     required this.counts,
@@ -180,13 +182,17 @@ final class ReadTime {
 /// indices `String.substring` takes, and the ones a scanner naturally produces.
 @immutable
 final class LanguageSpan {
+  /// The text from [start] up to [end] is in [language].
   const LanguageSpan({
     required this.start,
     required this.end,
     required this.language,
   });
 
+  /// First code unit of the span, inclusive.
   final int start;
+
+  /// Code unit after the span's last, exclusive.
   final int end;
 
   /// Any BCP 47-ish tag, read the same way [ReadTimeOptions.language] is.
